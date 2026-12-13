@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cozy Idle Inn</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #1a2332; color: #e8e0d5; margin: 0; padding: 20px; }
+    .inn { background: linear-gradient(180deg, #2c1810 0%, #1a0f0a 100%); border: 4px solid #8b5a2b; border-radius: 12px; padding: 20px; max-width: 900px; margin: 0 auto; }
+    .fire { color: #ff6b35; font-weight: bold; }
+    .panel { background: rgba(0,0,0,0.3); border: 1px solid #5a3a1a; padding: 12px; margin: 10px 0; border-radius: 8px; }
+    button { background: #c45c26; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin: 4px; }
+    button:hover { background: #e07030; }
+    .resource { display: inline-block; margin-right: 16px; }
+    .adventurer { background: #3a2415; padding: 8px; margin: 4px 0; border-radius: 4px; }
+    .snow { opacity: 0.7; }
+  </style>
+</head>
+<body>
+  <div class="inn">
+    <h1>🏠 Cozy Idle Inn <span class="fire">🔥</span></h1>
+    <p class="snow">Outside: blizzards and fanged beasts. Inside: warm fire and hot drinks.</p>
+
+    <div class="panel">
+      <h3>Inn Status</h3>
+      <div id="resources"></div>
+      <div>Reputation: <span id="rep">0</span></div>
+      <div>Barrier Strength: <span id="barrier">100</span>%</div>
+    </div>
+
+    <div class="panel">
+      <h3>Send Adventurers</h3>
+      <label>Risk: <select id="risk"><option>Safe</option><option>Balanced</option><option>Aggressive</option></select></label>
+      <label>Focus: <select id="focus"><option>Gold</option><option>Materials</option><option>Rare Drops</option></select></label>
+      <button onclick="sendParty()">Send Party</button>
+      <div id="parties"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Upgrades</h3>
+      <button onclick="upgrade('hearth')">Upgrade Hearth (cost: 50 gold)</button>
+      <button onclick="upgrade('barrier')">Strengthen Barrier (cost: 80 gold)</button>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      gold: 100,
+      materials: 20,
+      rares: 0,
+      rep: 0,
+      barrier: 100,
+      hearthLevel: 1,
+      parties: [],
+      lastTick: Date.now()
+    };
+
+    function load() {
+      const saved = localStorage.getItem('cozyInn');
+      if (saved) state = JSON.parse(saved);
+      tick();
+    }
+
+    function save() {
+      localStorage.setItem('cozyInn', JSON.stringify(state));
+    }
+
+    function tick() {
+      const now = Date.now();
+      const elapsed = (now - state.lastTick) / 1000;
+      state.lastTick = now;
+
+      // Offline / passive gains from active parties
+      state.parties.forEach(p => {
+        const mult = p.risk === 'Aggressive' ? 1.8 : p.risk === 'Balanced' ? 1.2 : 0.8;
+        const focusMult = p.focus === 'Gold' ? 1.5 : 1;
+        state.gold += elapsed * 0.5 * mult * focusMult * state.hearthLevel;
+        if (p.focus === 'Materials') state.materials += elapsed * 0.2 * mult;
+        if (p.focus === 'Rare Drops' && Math.random() < 0.01 * elapsed) state.rares += 1;
+      });
+
+      // Barrier drains slowly in blizzard
+      state.barrier = Math.max(0, state.barrier - elapsed * 0.01);
+
+      render();
+      save();
+    }
+
+    function sendParty() {
+      const risk = document.getElementById('risk').value;
+      const focus = document.getElementById('focus').value;
+      state.parties.push({ id: Date.now(), risk, focus, sent: Date.now() });
+      render();
+      save();
+    }
+
+    function upgrade(type) {
+      if (type === 'hearth' && state.gold >= 50) {
+        state.gold -= 50;
+        state.hearthLevel += 1;
+        state.rep += 5;
+      }
+      if (type === 'barrier' && state.gold >= 80) {
+        state.gold -= 80;
+        state.barrier = Math.min(100, state.barrier + 25);
+      }
+      render();
+      save();
+    }
+
+    function render() {
+      document.getElementById('resources').innerHTML = `
+        <span class="resource">💰 Gold: ${Math.floor(state.gold)}</span>
+        <span class="resource">🧱 Materials: ${Math.floor(state.materials)}</span>
+        <span class="resource">✨ Rares: ${state.rares}</span>
+      `;
+      document.getElementById('rep').textContent = state.rep;
+      document.getElementById('barrier').textContent = Math.floor(state.barrier);
+
+      document.getElementById('parties').innerHTML = state.parties.map(p =>
+        `<div class="adventurer">Party #${p.id % 1000} — ${p.risk} / ${p.focus}</div>`
+      ).join('') || '<em>No parties out</em>';
+    }
+
+    load();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>

@@ -1,26 +1,27 @@
-# IdleOn-style Idle Prototype
+# Maplestory Idle Prototype
 
-Browser idle game inspired by Legends of Idleon.
+Idle game with Maplestory-esque vibes: side-scrolling platforms, cute characters auto-attacking monsters, and big floating damage numbers that keep getting bigger.
 
-Characters sit on maps and AFK for XP, gold, and items. Progress continues offline. Light strategy comes from class choice (different multipliers) and which map you assign each character to (level requirements + different rates).
+Inspired by the visual and progression feel of Maplestory + the AFK systems of IdleOn.
 
-## How to run
-Open `index.html` in a browser. No build tools needed.
+## Run
+Open `index.html` in a browser.
 
-## Features (v0.1)
-- Multiple characters
-- 3 maps with level requirements and different rates
-- 3 classes with distinct multipliers (Warrior / Mage / Archer)
-- Offline progress (capped per tick)
-- Leveling with increasing XP curve
-- Persistent save (localStorage)
+## Features
+- Visual map with platforms
+- Characters and monsters on screen
+- Floating yellow damage numbers
+- Multiple maps you can cycle
+- Characters level up and ATK grows
+- Offline-capable progress (localStorage)
+- Pure "number get bigger" loop
 
-## Next ideas
-- Gear / equipment slots
-- Talent points or skill trees
-- More maps and monsters
-- Active abilities or short dungeons
-- Better pixel-art visuals
-- Inventory and crafting
+## Next possible additions
+- Actual pixel art sprites
+- Skill animations
+- Equipment that multiplies damage
+- More classes
+- Bosses with huge HP bars
+- Party buffs
 
-Starting point for an IdleOn-like vibe-code project.
+Vibe-code starter for the Maplestory number-go-up fantasy.

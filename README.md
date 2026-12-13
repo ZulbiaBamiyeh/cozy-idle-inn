@@ -1,26 +1,26 @@
-# Cozy Idle Inn
+# IdleOn-style Idle Prototype
 
-A browser idle game inspired by IdleOn, with light strategy and a cozy-vs-harsh theme.
+Browser idle game inspired by Legends of Idleon.
 
-You run a temporary inn protected by a magical barrier in a brutal snowy wilderness. Adventurers come through, you send them out on expeditions with different risk/focus choices, and you upgrade the inn while everything ticks offline.
+Characters sit on maps and AFK for XP, gold, and items. Progress continues offline. Light strategy comes from class choice (different multipliers) and which map you assign each character to (level requirements + different rates).
 
-## How to play
-1. Open `index.html` in any browser (or serve the folder).
-2. Choose risk level and focus, then **Send Party**.
-3. Watch resources accumulate (works offline via localStorage).
-4. Spend gold on Hearth (better rates) or Barrier (keeps the blizzard out).
+## How to run
+Open `index.html` in a browser. No build tools needed.
 
-## Current features (v0.1)
-- Offline progress
-- Strategy choices (Safe/Balanced/Aggressive + Gold/Materials/Rares)
-- Simple upgrades
-- Persistent state
+## Features (v0.1)
+- Multiple characters
+- 3 maps with level requirements and different rates
+- 3 classes with distinct multipliers (Warrior / Mage / Archer)
+- Offline progress (capped per tick)
+- Leveling with increasing XP curve
+- Persistent save (localStorage)
 
-## Roadmap ideas
-- Multiple adventurer classes / builds
-- Dungeon nodes with different rewards
-- Events (blizzards, rare customers)
-- Better visuals / particles
-- More interconnected systems
+## Next ideas
+- Gear / equipment slots
+- Talent points or skill trees
+- More maps and monsters
+- Active abilities or short dungeons
+- Better pixel-art visuals
+- Inventory and crafting
 
-Vibe-coded starting point. Open to iteration.
+Starting point for an IdleOn-like vibe-code project.

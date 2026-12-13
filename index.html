@@ -3,123 +3,154 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cozy Idle Inn</title>
+  <title>IdleOn-like Prototype</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #1a2332; color: #e8e0d5; margin: 0; padding: 20px; }
-    .inn { background: linear-gradient(180deg, #2c1810 0%, #1a0f0a 100%); border: 4px solid #8b5a2b; border-radius: 12px; padding: 20px; max-width: 900px; margin: 0 auto; }
-    .fire { color: #ff6b35; font-weight: bold; }
-    .panel { background: rgba(0,0,0,0.3); border: 1px solid #5a3a1a; padding: 12px; margin: 10px 0; border-radius: 8px; }
-    button { background: #c45c26; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; margin: 4px; }
-    button:hover { background: #e07030; }
-    .resource { display: inline-block; margin-right: 16px; }
-    .adventurer { background: #3a2415; padding: 8px; margin: 4px 0; border-radius: 4px; }
-    .snow { opacity: 0.7; }
+    body { font-family: monospace, system-ui; background: #0f1a2e; color: #e0e0e0; margin: 0; padding: 16px; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    .map { background: #1a3a5c; border: 3px solid #4a7a9c; border-radius: 8px; padding: 16px; margin: 10px 0; min-height: 120px; }
+    .char { background: #2a4a6c; display: inline-block; margin: 4px; padding: 8px; border-radius: 4px; border: 1px solid #6aa; }
+    .panel { background: rgba(0,0,0,0.4); border: 1px solid #446; padding: 12px; margin: 8px 0; border-radius: 6px; }
+    button { background: #3a7a4a; color: white; border: none; padding: 6px 12px; margin: 2px; cursor: pointer; border-radius: 4px; }
+    button:hover { background: #4a9a5a; }
+    select, input { background: #1a2a3a; color: white; border: 1px solid #556; padding: 4px; }
+    .resource { margin-right: 12px; }
   </style>
 </head>
 <body>
-  <div class="inn">
-    <h1>🏠 Cozy Idle Inn <span class="fire">🔥</span></h1>
-    <p class="snow">Outside: blizzards and fanged beasts. Inside: warm fire and hot drinks.</p>
+  <div class="container">
+    <h1>👾 IdleOn-style Prototype</h1>
+    <p>Characters AFK on maps for XP, gold, and drops. Offline progress works. Light strategy via class choice + map placement.</p>
 
     <div class="panel">
-      <h3>Inn Status</h3>
-      <div id="resources"></div>
-      <div>Reputation: <span id="rep">0</span></div>
-      <div>Barrier Strength: <span id="barrier">100</span>%</div>
+      <strong>Resources:</strong>
+      <span class="resource" id="gold">Gold: 0</span>
+      <span class="resource" id="xp">Total XP: 0</span>
+      <span class="resource" id="items">Items: 0</span>
     </div>
 
     <div class="panel">
-      <h3>Send Adventurers</h3>
-      <label>Risk: <select id="risk"><option>Safe</option><option>Balanced</option><option>Aggressive</option></select></label>
-      <label>Focus: <select id="focus"><option>Gold</option><option>Materials</option><option>Rare Drops</option></select></label>
-      <button onclick="sendParty()">Send Party</button>
-      <div id="parties"></div>
+      <h3>Maps</h3>
+      <div id="maps"></div>
     </div>
 
     <div class="panel">
-      <h3>Upgrades</h3>
-      <button onclick="upgrade('hearth')">Upgrade Hearth (cost: 50 gold)</button>
-      <button onclick="upgrade('barrier')">Strengthen Barrier (cost: 80 gold)</button>
+      <h3>Characters</h3>
+      <div id="chars"></div>
+      <button onclick="addChar()">+ Recruit Character</button>
     </div>
   </div>
 
   <script>
+    const maps = [
+      { id: 'slime', name: 'Slime Fields', xp: 1.2, gold: 0.8, items: 0.05, req: 1 },
+      { id: 'wolf', name: 'Wolf Woods', xp: 2.5, gold: 1.5, items: 0.08, req: 10 },
+      { id: 'golem', name: 'Golem Caves', xp: 4.0, gold: 2.2, items: 0.12, req: 25 }
+    ];
+
+    const classes = [
+      { id: 'warrior', name: 'Warrior', xpMult: 1.0, goldMult: 0.9, itemMult: 0.8 },
+      { id: 'mage', name: 'Mage', xpMult: 1.3, goldMult: 0.7, itemMult: 1.0 },
+      { id: 'archer', name: 'Archer', xpMult: 0.9, goldMult: 1.2, itemMult: 1.3 }
+    ];
+
     let state = {
-      gold: 100,
-      materials: 20,
-      rares: 0,
-      rep: 0,
-      barrier: 100,
-      hearthLevel: 1,
-      parties: [],
+      gold: 50,
+      items: 0,
+      chars: [
+        { id: 1, name: 'Hero', class: 'warrior', level: 1, xp: 0, map: 'slime' }
+      ],
       lastTick: Date.now()
     };
 
     function load() {
-      const saved = localStorage.getItem('cozyInn');
-      if (saved) state = JSON.parse(saved);
+      const s = localStorage.getItem('idleonLike');
+      if (s) state = JSON.parse(s);
       tick();
     }
 
-    function save() {
-      localStorage.setItem('cozyInn', JSON.stringify(state));
-    }
+    function save() { localStorage.setItem('idleonLike', JSON.stringify(state)); }
+
+    function xpForLevel(l) { return Math.floor(10 * Math.pow(1.15, l - 1)); }
 
     function tick() {
       const now = Date.now();
-      const elapsed = (now - state.lastTick) / 1000;
+      const dt = Math.min(3600, (now - state.lastTick) / 1000); // cap 1h per tick
       state.lastTick = now;
 
-      // Offline / passive gains from active parties
-      state.parties.forEach(p => {
-        const mult = p.risk === 'Aggressive' ? 1.8 : p.risk === 'Balanced' ? 1.2 : 0.8;
-        const focusMult = p.focus === 'Gold' ? 1.5 : 1;
-        state.gold += elapsed * 0.5 * mult * focusMult * state.hearthLevel;
-        if (p.focus === 'Materials') state.materials += elapsed * 0.2 * mult;
-        if (p.focus === 'Rare Drops' && Math.random() < 0.01 * elapsed) state.rares += 1;
+      state.chars.forEach(c => {
+        const map = maps.find(m => m.id === c.map);
+        const cls = classes.find(cl => cl.id === c.class);
+        if (!map || c.level < map.req) return;
+
+        const xpGain = map.xp * cls.xpMult * dt * (1 + c.level * 0.05);
+        const goldGain = map.gold * cls.goldMult * dt;
+        const itemChance = map.items * cls.itemMult * dt;
+
+        c.xp += xpGain;
+        state.gold += goldGain;
+        if (Math.random() < itemChance) state.items += 1;
+
+        const needed = xpForLevel(c.level);
+        if (c.xp >= needed) {
+          c.level += 1;
+          c.xp -= needed;
+        }
       });
 
-      // Barrier drains slowly in blizzard
-      state.barrier = Math.max(0, state.barrier - elapsed * 0.01);
-
       render();
       save();
     }
 
-    function sendParty() {
-      const risk = document.getElementById('risk').value;
-      const focus = document.getElementById('focus').value;
-      state.parties.push({ id: Date.now(), risk, focus, sent: Date.now() });
+    function addChar() {
+      const id = Date.now();
+      state.chars.push({
+        id,
+        name: 'Char' + (state.chars.length + 1),
+        class: 'warrior',
+        level: 1,
+        xp: 0,
+        map: 'slime'
+      });
       render();
       save();
     }
 
-    function upgrade(type) {
-      if (type === 'hearth' && state.gold >= 50) {
-        state.gold -= 50;
-        state.hearthLevel += 1;
-        state.rep += 5;
-      }
-      if (type === 'barrier' && state.gold >= 80) {
-        state.gold -= 80;
-        state.barrier = Math.min(100, state.barrier + 25);
-      }
-      render();
-      save();
+    function setClass(charId, cls) {
+      const c = state.chars.find(x => x.id === charId);
+      if (c) c.class = cls;
+      render(); save();
+    }
+
+    function setMap(charId, mapId) {
+      const c = state.chars.find(x => x.id === charId);
+      const map = maps.find(m => m.id === mapId);
+      if (c && map && c.level >= map.req) c.map = mapId;
+      render(); save();
     }
 
     function render() {
-      document.getElementById('resources').innerHTML = `
-        <span class="resource">💰 Gold: ${Math.floor(state.gold)}</span>
-        <span class="resource">🧱 Materials: ${Math.floor(state.materials)}</span>
-        <span class="resource">✨ Rares: ${state.rares}</span>
-      `;
-      document.getElementById('rep').textContent = state.rep;
-      document.getElementById('barrier').textContent = Math.floor(state.barrier);
+      const totalXP = state.chars.reduce((s, c) => s + c.level * 10 + c.xp, 0);
+      document.getElementById('gold').textContent = `Gold: ${Math.floor(state.gold)}`;
+      document.getElementById('xp').textContent = `Total XP: ${Math.floor(totalXP)}`;
+      document.getElementById('items').textContent = `Items: ${state.items}`;
 
-      document.getElementById('parties').innerHTML = state.parties.map(p =>
-        `<div class="adventurer">Party #${p.id % 1000} — ${p.risk} / ${p.focus}</div>`
-      ).join('') || '<em>No parties out</em>';
+      document.getElementById('maps').innerHTML = maps.map(m =>
+        `<div class="map"><strong>${m.name}</strong> (req Lv${m.req}) — XP ${m.xp}/s | Gold ${m.gold}/s | Items ${m.items}/s<br>
+         Characters here: ${state.chars.filter(c => c.map === m.id).map(c => c.name).join(', ') || 'none'}</div>`
+      ).join('');
+
+      document.getElementById('chars').innerHTML = state.chars.map(c => {
+        const needed = xpForLevel(c.level);
+        return `<div class="char">
+          <strong>${c.name}</strong> Lv${c.level} (${Math.floor(c.xp)}/${needed} XP)<br>
+          Class: <select onchange="setClass(${c.id}, this.value)">
+            ${classes.map(cl => `<option value="${cl.id}" ${cl.id===c.class?'selected':''}>${cl.name}</option>`).join('')}
+          </select>
+          Map: <select onchange="setMap(${c.id}, this.value)">
+            ${maps.map(m => `<option value="${m.id}" ${m.id===c.map?'selected':''} ${c.level < m.req ? 'disabled' : ''}>${m.name}</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
     }
 
     load();
